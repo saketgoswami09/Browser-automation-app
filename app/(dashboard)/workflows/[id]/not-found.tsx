@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Empty,
   EmptyHeader,
@@ -20,10 +21,14 @@ export default function NotFound() {
           </EmptyMedia>
           <EmptyTitle>Workflow not found</EmptyTitle>
           <EmptyDescription>
-            The workflow you&apos;re looking for doesn&apos;t exist or has been removed.
+            The workflow you're looking for doesn't exist or has been removed.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
+          <div className="flex items-center justify-center py-4">
+            <Spinner className="size-4 mr-2" />
+            <span className="text-muted-foreground">Invalid URL</span>
+          </div>
           <Button asChild>
             <Link href="/workflows">Back to workflows</Link>
           </Button>
