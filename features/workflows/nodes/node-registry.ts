@@ -53,6 +53,91 @@ export const nodeRegistry = {
       { path: "title", label: "Title" },
     ],
   },
+  act: {
+    type: "act",
+    kind: "action",
+    label: "Act",
+    icon: MousePointerClick,
+    accent: "bg-amber-500 text-black",
+    fields: [
+      {
+        key: "instruction",
+        label: "Instruction",
+        multiline: true,
+        required: true,
+        placeholder:
+          "e.g. click the sign in button, type 'hello' into the search input",
+      },
+    ],
+    outputs: [
+      { path: "worked", label: "Worked" },
+      { path: "message", label: "Message" },
+      { path: "url", label: "URL" },
+    ],
+  },
+  extract: {
+    type: "extract",
+    kind: "action",
+    label: "Extract",
+    icon: Globe,
+    accent: "bg-purple-500 text-white",
+    fields: [
+      {
+        key: "instruction",
+        label: "Instruction",
+        multiline: true,
+        required: true,
+        placeholder:
+          "e.g. extract all product prices, extract the page title",
+      },
+    ],
+    outputs: [
+      { path: "extracted", label: "Extracted" },
+      { path: "raw", label: "Raw" },
+    ],
+  },
+  observe: {
+    type: "observe",
+    kind: "action",
+    label: "Observe",
+    icon: MousePointerClick,
+    accent: "bg-indigo-500 text-white",
+    fields: [
+      {
+        key: "instruction",
+        label: "Instruction",
+        multiline: true,
+        required: true,
+        placeholder:
+          "e.g. find all clickable buttons, find input fields for name and email",
+      },
+    ],
+    outputs: [
+      { path: "actions", label: "Actions" },
+    ],
+  },
+  agent: {
+    type: "agent",
+    kind: "action",
+    label: "Agent",
+    icon: MousePointerClick,
+    accent: "bg-rose-500 text-white",
+    fields: [
+      {
+        key: "instruction",
+        label: "Instruction",
+        multiline: true,
+        required: true,
+        placeholder:
+          "e.g. search for NVDA stock price, find the best running shoes",
+      },
+    ],
+    outputs: [
+      { path: "succeeded", label: "Succeeded" },
+      { path: "message", label: "Message" },
+      { path: "completed", label: "Completed" },
+    ],
+  },
 } satisfies Record<string, NodeDefinition>
 
 export type NodeType = keyof typeof nodeRegistry
