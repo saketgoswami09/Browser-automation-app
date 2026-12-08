@@ -1,9 +1,11 @@
 import { auth } from "@clerk/nextjs/server"
+import { auth as triggerAuth } from "@trigger.dev/sdk"
 import { notFound } from "next/navigation"
 
 import { liveblocks } from "@/lib/liveblocks"
 import { getWorkflow } from "@/features/workflows/data"
 import { Room } from "@/features/workflows/components/room"
+import { WorkflowRunsProvider } from "@/features/workflows/components/workflow-runs-provider"
 import { WorkflowShell } from "@/features/workflows/components/workflow-shell"
 
 export default async function Page({
@@ -62,9 +64,16 @@ export default async function Page({
     })
   }
 
+  const runsToken = await triggerAuth.createPublicToken({
+    scopes: { read: { tags: [`workflow:${id}`] } },
+    expirationTime: "1hr",
+  })
+
   return (
     <Room roomId={id}>
-      <WorkflowShell workflowId={id} />
+      <WorkflowRunsProvider workflowId={id} accessToken={runsToken}>
+        <WorkflowShell workflowId={id} />
+      </WorkflowRunsProvider>
     </Room>
   )
 }

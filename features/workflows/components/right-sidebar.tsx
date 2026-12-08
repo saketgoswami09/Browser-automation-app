@@ -1,8 +1,9 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { useLatestRunSteps } from "@/features/workflows/components/workflow-runs-provider"
 import { useReactFlow, useStore } from "@xyflow/react"
-import { MoreHorizontal, Play, Trash2 } from "lucide-react"
+import { Loader2Icon, MoreHorizontal, Play, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -341,13 +342,14 @@ function ActionsMenu({ workflowId }: { workflowId: string }) {
 // Kicks off a run of the current workflow.
 function RunButton({ workflowId }: { workflowId: string }) {
   const { getNodes, getEdges } = useReactFlow<StepNodeType>()
-  const [isPending, startTransition] = useTransition()
+  const { steps, isLive } = useLatestRunSteps()
+  const isRunning = steps.some((step) => step.status === "running" && isLive)
 
   return (
     <Button
       size="sm"
       variant="secondary"
-      disabled={isPending}
+      disabled={isRunning}
       onClick={() => {
         // TODO: validate the graph and run the workflow (toggle to Stop while running).
         const graph = { nodes: getNodes(), edges: getEdges() }
@@ -357,13 +359,17 @@ function RunButton({ workflowId }: { workflowId: string }) {
           return
         }
 
-        startTransition(async () => {
+        ;(async () => {
           await runWorkflowAction({ id: workflowId, graph })
-        })
+        })()
       }}
     >
-      <Play fill="primary" />
-      Run
+      {isRunning ? (
+        <Loader2Icon className="size-4 animate-spin mr-1" />
+      ) : (
+        <Play fill="primary" />
+      )}
+      {isRunning ? "Running" : "Run"}
     </Button>
   )
 }

@@ -1,4 +1,4 @@
-import toposort from "toposort"
+﻿import toposort from "toposort"
 import { logger, metadata, task } from "@trigger.dev/sdk"
 import { Stagehand } from "@browserbasehq/stagehand"
 import { nodeExecutors } from "@/features/workflows/nodes/node-executors"
@@ -7,6 +7,7 @@ import {
   type NodeOutputs,
 } from "@/features/workflows/lib/interpolate"
 import { getWorkflow } from "@/features/workflows/data"
+import type { WorkflowGraph } from "@/features/workflows/lib/schema"
 
 // One entry per node the run will walk, published to the run's metadata under
 // "steps" so the canvas can watch each node move through its lifecycle live.
@@ -17,7 +18,7 @@ export type RunStep = {
 
 // The Trigger.dev task the Run button fires. It loads the saved graph, works out
 // what order the nodes should run in, and walks them. For now each node just
-// announces itself — real execution (per-node executors, live progress, browser
+// announces itself â€” real execution (per-node executors, live progress, browser
 // sessions) gets layered on from here.
 export const runWorkflowTask = task({
   id: "run-workflow",
@@ -25,10 +26,11 @@ export const runWorkflowTask = task({
     const workflow = await getWorkflow(orgId, workflowId)
     if (!workflow?.graph) throw new Error(`Workflow ${workflowId} has no graph`)
 
-    const { nodes, edges } = workflow.graph
+    const graph = workflow.graph as WorkflowGraph
+    const { nodes, edges } = graph
     const byId = new Map(nodes.map((n) => [n.id, n]))
 
-    // Run only connected nodes — anything touching an edge. Orphans dropped on
+    // Run only connected nodes â€” anything touching an edge. Orphans dropped on
     // the canvas are skipped. toposort orders them and throws on a cycle.
     const connected = new Set(edges.flatMap((e) => [e.source, e.target]))
     const order = toposort
@@ -40,14 +42,17 @@ export const runWorkflowTask = task({
 
     logger.log(`Running workflow ${workflow.name}`, { steps: order.length })
 
-    // Seed every step as "pending" up front and publish, so the canvas can render
-    // the full run as a list of spinners before any node starts. We mutate these
-    // entries in place and re-publish on every status change below.
-    const steps: RunStep[] = order.map((nodeId) => ({
+    let steps: RunStep[] = order.map((nodeId) => ({
       nodeId,
       status: "pending",
     }))
     metadata.set("steps", steps)
+
+    async function publishStatus(nodeId: string, status: RunStep["status"]) {
+      steps = steps.map((step) => step.nodeId === nodeId ? { nodeId, status } : step)
+      metadata.set("steps", steps)
+      await metadata.flush()
+    }
 
     // The run owns one Browserbase session, opened lazily on the first browser step
     // and reused by every later one, so the recording spans the whole flow. The
@@ -61,7 +66,7 @@ export const runWorkflowTask = task({
         apiKey: process.env.BROWSERBASE_API_KEY!,
         model: "google/gemini-2.5-flash",
         // Pino's logging backend spawns a thread-stream worker (lib/worker.js)
-        // that can't be resolved inside trigger.dev's bundled output. Disable it —
+        // that can't be resolved inside trigger.dev's bundled output. Disable it â€”
         // the option exists for exactly these minimal/bundled environments.
         disablePino: true,
       })
@@ -74,9 +79,7 @@ export const runWorkflowTask = task({
     // populated by the time we run it.
     const outputs: NodeOutputs = {}
 
-    for (let i = 0; i < order.length; i++) {
-      const id = order[i]
-      const step = steps[i]
+    for (const id of order) {
       const node = byId.get(id)!
       logger.log(`Running step: ${node.data.title}`)
 
@@ -86,33 +89,27 @@ export const runWorkflowTask = task({
       // Mark running before the executor and flush immediately: the "done" set
       // below happens before the SDK's next background flush, so without forcing
       // it here the "running" state is overwritten and the canvas never spins.
-      step.status = "running"
-      metadata.set("steps", steps)
-      await metadata.flush()
+      await publishStatus(id, "running")
 
       // Swap {{ nodeId.path }} placeholders for upstream output before running.
-      const values = Object.fromEntries(
-        Object.entries(node.data.values).map(([key, text]) => [
-          key,
-          interpolate({ text, outputs }),
-        ])
-      )
-
       try {
+        const values = Object.fromEntries(
+          Object.entries(node.data.values).map(([key, text]) => [
+            key,
+            interpolate({ text, outputs }),
+          ])
+        )
         outputs[id] = await executor({ values, getStagehand })
       } catch (error) {
         // Flush the "failed" state before the throw unwinds the run: a thrown run
         // returns no output, so this flushed metadata is the only way the canvas
         // ever learns which node failed.
-        step.status = "failed"
-        metadata.set("steps", steps)
-        await metadata.flush()
+        await publishStatus(id, "failed")
         await stagehand?.close()
         throw error
       }
 
-      step.status = "done"
-      metadata.set("steps", steps)
+      await publishStatus(id, "done")
     }
 
     await stagehand?.close()

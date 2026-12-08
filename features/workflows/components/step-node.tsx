@@ -28,11 +28,12 @@ function StepNodeComponent({ id, data, selected }: NodeProps<StepNodeType>) {
 
   return (
     <div
+      aria-busy={isRunning}
       className={cn(
         "min-w-50 max-w-80 rounded-(--radius) border-2 border-border bg-card text-card-foreground",
         isRunning && "border-blue-500",
         isFailed && "border-destructive",
-        selected && "ring-2 ring-ring ring-offset-2 ring-offset-background"
+        selected && !isRunning && "ring-2 ring-ring ring-offset-2 ring-offset-background"
       )}
     >
       {hasTarget && (
@@ -51,7 +52,11 @@ function StepNodeComponent({ id, data, selected }: NodeProps<StepNodeType>) {
             def.accent
           )}
         >
-          {isRunning ? <Spinner className="size-4" /> : <Icon className="size-4" />}
+          {isRunning ? (
+            <Spinner aria-label={`Running ${title}`} />
+          ) : (
+            <Icon className="size-4" />
+          )}
         </div>
         <span className="text-sm font-semibold">{title}</span>
       </div>
