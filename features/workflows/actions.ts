@@ -55,10 +55,15 @@ export async function runWorkflowAction({
   id: string
   graph: WorkflowGraph
 }) {
-  const { orgId } = await auth()
+  const { orgId, has } = await auth()
 
   if (!orgId) {
     throw new Error("No active organization")
+  }
+
+  const includesAgent = graph.nodes.some((node) => node.data.type === "agent")
+  if (includesAgent && !has({ plan: "org:pro" })) {
+    throw new Error("The Pro plan is required to run workflows with Agent nodes")
   }
 
   await saveWorkflowGraph({ orgId, id, graph })

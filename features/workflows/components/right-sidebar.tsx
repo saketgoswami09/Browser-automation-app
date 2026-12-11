@@ -3,7 +3,13 @@
 import { useState, useTransition } from "react"
 import { useLatestRunSteps } from "@/features/workflows/components/workflow-runs-provider"
 import { useReactFlow, useStore } from "@xyflow/react"
-import { Loader2Icon, MoreHorizontal, Play, Trash2 } from "lucide-react"
+import {
+  LockKeyhole,
+  MoreHorizontal,
+  Play,
+  Square,
+  Trash2,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import {
@@ -27,7 +33,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { NodeIcon } from "./node-icon"
 
-import { deleteWorkflowAction, runWorkflowAction } from "@/features/workflows/actions"
+import {
+  cancelWorkflowRunAction,
+  deleteWorkflowAction,
+  runWorkflowAction,
+} from "@/features/workflows/actions"
+import { useProPlan } from "@/features/workflows/hooks/use-pro-plan"
 import { useUpstreamConnections } from "@/features/workflows/hooks/use-upstream-connections"
 import { validateGraph } from "@/features/workflows/lib/vaildate-graph"
 import {
@@ -214,6 +225,7 @@ function Palette() {
   // The pane's measured size, used to find the center of the current view.
   const width = useStore((s) => s.width)
   const height = useStore((s) => s.height)
+  const { isLoaded, isPro, upgrade } = useProPlan()
 
   const add = (type: NodeType) => {
     const def = nodeRegistry[type]
@@ -266,17 +278,45 @@ function Palette() {
             <AccordionContent className="flex flex-col gap-0.5">
               {definitions
                 .filter((def) => def.kind === section.kind)
-                .map((def) => (
-                  <Button
-                    key={def.type}
-                    variant="ghost"
-                    onClick={() => add(def.type as NodeType)}
-                    className="justify-start gap-2.5 px-1.5 text-xs"
-                  >
-                    <NodeIcon type={def.type as NodeType} />
-                    {def.label}
-                  </Button>
-                ))}
+                .map((def) => {
+                  const isAgent = def.type === "agent"
+                  const isAgentLocked = isAgent && (!isLoaded || !isPro)
+
+                  return (
+                    <Button
+                      key={def.type}
+                      variant="ghost"
+                      disabled={isAgent && !isLoaded}
+                      onClick={() => {
+                        if (isAgent && !isPro) {
+                          upgrade()
+                          return
+                        }
+
+                        add(def.type as NodeType)
+                      }}
+                      title={isAgentLocked ? "Pro plan required" : undefined}
+                      aria-label={
+                        isAgentLocked
+                          ? `${def.label}, locked. Pro plan required.`
+                          : def.label
+                      }
+                      className={cn(
+                        "justify-start gap-2.5 px-1.5 text-xs",
+                        isAgentLocked && "text-muted-foreground"
+                      )}
+                    >
+                      <NodeIcon type={def.type as NodeType} />
+                      {def.label}
+                      {isAgentLocked && (
+                        <span className="ml-auto inline-flex items-center gap-1 rounded border border-border px-1 py-0.5 text-[10px] font-medium uppercase tracking-wide">
+                          <LockKeyhole className="size-3" aria-hidden="true" />
+                          Pro
+                        </span>
+                      )}
+                    </Button>
+                  )
+                })}
             </AccordionContent>
           </AccordionItem>
         ))}
@@ -326,16 +366,26 @@ function ActionsMenu({ workflowId }: { workflowId: string }) {
 // Kicks off a run of the current workflow.
 function RunButton({ workflowId }: { workflowId: string }) {
   const { getNodes, getEdges } = useReactFlow<StepNodeType>()
-  const { steps, isLive } = useLatestRunSteps()
-  const isRunning = steps.some((step) => step.status === "running" && isLive)
+  const { isLive, runId } = useLatestRunSteps()
+  const [isPending, startTransition] = useTransition()
 
   return (
     <Button
       size="sm"
       variant="secondary"
-      disabled={isRunning}
+      disabled={isPending || (isLive && !runId)}
       onClick={() => {
-        // TODO: validate the graph and run the workflow (toggle to Stop while running).
+        if (isLive && runId) {
+          startTransition(async () => {
+            try {
+              await cancelWorkflowRunAction(runId)
+            } catch {
+              toast.error("Could not stop the workflow run.")
+            }
+          })
+          return
+        }
+
         const graph = { nodes: getNodes(), edges: getEdges() }
         const problems = validateGraph(graph)
         if (problems.length > 0) {
@@ -343,17 +393,21 @@ function RunButton({ workflowId }: { workflowId: string }) {
           return
         }
 
-        ;(async () => {
-          await runWorkflowAction({ id: workflowId, graph })
-        })()
+        startTransition(async () => {
+          try {
+            await runWorkflowAction({ id: workflowId, graph })
+          } catch {
+            toast.error("Could not start the workflow run.")
+          }
+        })
       }}
     >
-      {isRunning ? (
-        <Loader2Icon className="size-4 animate-spin mr-1" />
+      {isLive ? (
+        <Square className="mr-1 size-3" fill="currentColor" />
       ) : (
         <Play fill="primary" />
       )}
-      {isRunning ? "Running" : "Run"}
+      {isLive ? "Stop" : "Run"}
     </Button>
   )
 }

@@ -70,6 +70,7 @@ function useWorkflowRuns() {
 
 interface LatestRunSteps {
   steps: RunStep[]
+  runId?: string
   // True while the latest run is queued or executing — i.e. still producing steps.
   isLive: boolean
 }
@@ -92,6 +93,6 @@ export function useLatestRunSteps(): LatestRunSteps {
     const metadataSteps = latest.metadata?.steps as RunStep[] | undefined
     const steps = latest.output?.steps ?? metadataSteps ?? []
 
-    return { steps, isLive }
+    return { steps, isLive, runId: isLive ? latest.id : undefined }
   }, [runs])
 }

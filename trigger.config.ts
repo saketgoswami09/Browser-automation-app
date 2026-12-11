@@ -1,4 +1,10 @@
 import { defineConfig } from "@trigger.dev/sdk";
+import * as Sentry from "@sentry/node";
+
+Sentry.init({
+  dsn: process.env.SENTRY_DSN,
+  environment: process.env.NODE_ENV ?? "production",
+});
 
 export default defineConfig({
   project: "proj_huwafrifnjlufyfqdzyb",
@@ -19,4 +25,12 @@ export default defineConfig({
     },
   },
   dirs: ["features"],
+  onFailure: async ({ error, ctx }) => {
+    Sentry.withScope((scope) => {
+      scope.setTag("trigger.task_id", ctx.task.id);
+      scope.setTag("trigger.run_id", ctx.run.id);
+      Sentry.captureException(error);
+    });
+    await Sentry.flush(2_000);
+  },
 });

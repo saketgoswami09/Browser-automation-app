@@ -8,9 +8,12 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ sessionId: string }> }
 ) {
-  const { userId, orgId } = await auth()
+  const { userId, orgId, has } = await auth()
   if (!userId) return new Response("Unauthorized", { status: 401 })
   if (!orgId) return new Response("An active organization is required", { status: 403 })
+  if (!has({ plan: "org:pro" })) {
+    return new Response("The Pro plan is required to view replays", { status: 403 })
+  }
 
   const { sessionId } = await params
   const apiKey = process.env.BROWSERBASE_API_KEY
