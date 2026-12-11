@@ -9,11 +9,26 @@ import {
 import { getWorkflow } from "@/features/workflows/data"
 import type { WorkflowGraph } from "@/features/workflows/lib/schema"
 
+type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue }
+
 // One entry per node the run will walk, published to the run's metadata under
 // "steps" so the canvas can watch each node move through its lifecycle live.
 export type RunStep = {
   nodeId: string
+  nodeType: string
+  title: string
   status: "pending" | "running" | "done" | "failed"
+  startedAt?: string
+  completedAt?: string
+  durationMs?: number
+  output?: JsonValue
+  error?: string
 }
 
 // The Trigger.dev task the Run button fires. It loads the saved graph, works out
@@ -42,14 +57,21 @@ export const runWorkflowTask = task({
 
     logger.log(`Running workflow ${workflow.name}`, { steps: order.length })
 
-    let steps: RunStep[] = order.map((nodeId) => ({
-      nodeId,
-      status: "pending",
-    }))
+    let steps: RunStep[] = order.map((nodeId) => {
+      const node = byId.get(nodeId)!
+      return {
+        nodeId,
+        nodeType: node.data.type,
+        title: node.data.title,
+        status: "pending",
+      }
+    })
     metadata.set("steps", steps)
 
-    async function publishStatus(nodeId: string, status: RunStep["status"]) {
-      steps = steps.map((step) => step.nodeId === nodeId ? { nodeId, status } : step)
+    async function updateStep(nodeId: string, update: Partial<RunStep>) {
+      steps = steps.map((step) =>
+        step.nodeId === nodeId ? { ...step, ...update } : step
+      )
       metadata.set("steps", steps)
       await metadata.flush()
     }
@@ -84,12 +106,23 @@ export const runWorkflowTask = task({
       logger.log(`Running step: ${node.data.title}`)
 
       const executor = nodeExecutors[node.data.type]
-      if (!executor) continue
+      if (!executor) {
+        const startedAt = new Date().toISOString()
+        const completedAt = new Date().toISOString()
+        await updateStep(id, {
+          status: "done",
+          startedAt,
+          completedAt,
+          durationMs: 0,
+        })
+        continue
+      }
 
       // Mark running before the executor and flush immediately: the "done" set
       // below happens before the SDK's next background flush, so without forcing
       // it here the "running" state is overwritten and the canvas never spins.
-      await publishStatus(id, "running")
+      const startedAt = new Date().toISOString()
+      await updateStep(id, { status: "running", startedAt })
 
       // Swap {{ nodeId.path }} placeholders for upstream output before running.
       try {
@@ -99,17 +132,30 @@ export const runWorkflowTask = task({
             interpolate({ text, outputs }),
           ])
         )
-        outputs[id] = await executor({ values, getStagehand })
+        const output = await executor({ values, getStagehand })
+        outputs[id] = output
+        const recordedOutput = JSON.parse(JSON.stringify(output)) as JsonValue
+        const completedAt = new Date().toISOString()
+        await updateStep(id, {
+          status: "done",
+          completedAt,
+          durationMs: new Date(completedAt).getTime() - new Date(startedAt).getTime(),
+          output: recordedOutput,
+        })
       } catch (error) {
         // Flush the "failed" state before the throw unwinds the run: a thrown run
         // returns no output, so this flushed metadata is the only way the canvas
         // ever learns which node failed.
-        await publishStatus(id, "failed")
+        const completedAt = new Date().toISOString()
+        await updateStep(id, {
+          status: "failed",
+          completedAt,
+          durationMs: new Date(completedAt).getTime() - new Date(startedAt).getTime(),
+          error: error instanceof Error ? error.message : String(error),
+        })
         await stagehand?.close()
         throw error
       }
-
-      await publishStatus(id, "done")
     }
 
     await stagehand?.close()

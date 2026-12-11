@@ -14,6 +14,14 @@ interface WorkflowRunsContextValue {
   error?: Error
 }
 
+// Consumers such as a run console can use this hook to read the full history,
+// including each run's live metadata, final output, and task-level error.
+export function useWorkflowRunsHistory(): WorkflowRunsContextValue {
+  const ctx = useContext(WorkflowRunsContext)
+  if (!ctx) return { runs: [], error: undefined }
+  return ctx
+}
+
 const WorkflowRunsContext = createContext<WorkflowRunsContextValue | null>(null)
 
 interface WorkflowRunsProviderProps {
@@ -50,13 +58,7 @@ export function WorkflowRunsProvider({
 }
 
 function useWorkflowRuns() {
-  const ctx = useContext(WorkflowRunsContext)
-  if (!ctx) {
-    // Return default value instead of throwing, so components can render
-    // even when outside the provider (e.g., in modals, previews, etc.)
-    return { runs: [], error: undefined } as WorkflowRunsContextValue
-  }
-  return ctx
+  return useWorkflowRunsHistory()
 }
 
 interface LatestRunSteps {

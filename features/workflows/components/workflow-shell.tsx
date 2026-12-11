@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/resizable"
 import { RightSidebar } from "./right-sidebar"
 import { Canvas } from "./canvas"
-import { Logs } from "./logs"
+import { ConsolePanel } from "./console-panel"
 
 interface WorkflowShellProps {
   workflowId: string
@@ -23,7 +23,7 @@ export function WorkflowShell({ workflowId }: WorkflowShellProps) {
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize="8rem" minSize="6rem">
-              <Logs />
+              <ConsolePanel />
             </ResizablePanel>
           </ResizablePanelGroup>
         </ResizablePanel>
