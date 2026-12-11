@@ -10,6 +10,7 @@ import { actNode } from "./act"
 import { extractNode } from "./extract"
 import { observeNode } from "./observe"
 import { agentNode } from "./agent"
+import { sendEmail } from "./send-email"
 
 export type NodeContext = {
   values: Record<string, string>
@@ -27,6 +28,23 @@ export const nodeExecutors: Partial<Record<NodeType, NodeExecutor>> = {
     return openUrl({
       stagehand: await getStagehand(),
       url: values.url,
+    })
+  },
+  "send-email": async ({ values }) => {
+    if (!values.to) {
+      throw new Error("send-email node requires a recipient")
+    }
+    if (!values.subject) {
+      throw new Error("send-email node requires a subject")
+    }
+    if (!values.body) {
+      throw new Error("send-email node requires a body")
+    }
+
+    return sendEmail({
+      to: values.to,
+      subject: values.subject,
+      body: values.body,
     })
   },
   act: async ({ values, getStagehand }) => {

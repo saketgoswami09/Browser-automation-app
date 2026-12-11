@@ -1,5 +1,5 @@
 import type { Node } from "@xyflow/react"
-import { Globe, MousePointerClick, type LucideIcon } from "lucide-react"
+import { Globe, Mail, MousePointerClick, type LucideIcon } from "lucide-react"
 
 export type StepNodeKind = "trigger" | "action"
 
@@ -52,6 +52,19 @@ export const nodeRegistry = {
       { path: "url", label: "URL" },
       { path: "title", label: "Title" },
     ],
+  },
+  "send-email": {
+    type: "send-email",
+    kind: "action",
+    label: "Send Email",
+    icon: Mail,
+    accent: "bg-sky-500 text-white",
+    fields: [
+      { key: "to", label: "To", placeholder: "person@example.com", required: true },
+      { key: "subject", label: "Subject", placeholder: "Email subject", required: true },
+      { key: "body", label: "Body", placeholder: "Write your email…", multiline: true, required: true },
+    ],
+    outputs: [{ path: "id", label: "Email ID" }],
   },
   act: {
     type: "act",
