@@ -81,18 +81,23 @@ export const runWorkflowTask = task({
     // LLM routes through Browserbase's Model Gateway (BROWSERBASE_API_KEY), so no
     // separate provider key is needed.
     let stagehand: Stagehand | undefined
+    let sessionId: string | undefined
     const getStagehand = async () => {
       if (stagehand) return stagehand
       stagehand = new Stagehand({
         env: "BROWSERBASE",
         apiKey: process.env.BROWSERBASE_API_KEY!,
         model: "google/gemini-2.5-flash",
+        browserbaseSessionCreateParams: {
+          userMetadata: { relayaOrgId: orgId },
+        },
         // Pino's logging backend spawns a thread-stream worker (lib/worker.js)
         // that can't be resolved inside trigger.dev's bundled output. Disable it â€”
         // the option exists for exactly these minimal/bundled environments.
         disablePino: true,
       })
       await stagehand.init()
+      sessionId = stagehand.browserbaseSessionID
       return stagehand
     }
 
@@ -160,6 +165,6 @@ export const runWorkflowTask = task({
 
     await stagehand?.close()
 
-    return { steps }
+    return { steps, sessionId }
   },
 })

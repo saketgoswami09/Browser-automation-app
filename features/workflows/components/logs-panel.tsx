@@ -7,12 +7,17 @@ import type { RunStep } from "../tasks/run-workflow"
 import type { NodeType } from "../nodes/node-registry"
 import { cn } from "@/lib/utils"
 
+// A console selection is either one step or the recording for a whole run.
+export type RunSelection =
+  | { kind: "step"; runId: string; step: RunStep }
+  | { kind: "replay"; runId: string; sessionId: string }
+
 export function LogsPanel({
   onSelect,
   selected,
 }: {
-  onSelect: (runId: string, step: RunStep) => void
-  selected?: { runId: string; nodeId: string }
+  onSelect: (selection: RunSelection) => void
+  selected?: RunSelection
 }) {
   const { runs } = useWorkflowRunsHistory()
   return (
@@ -29,11 +34,12 @@ export function LogsPanel({
           ).map((step) => (
             <button
               key={step.nodeId}
-              onClick={() => onSelect(run.id, step)}
+              onClick={() => onSelect({ kind: "step", runId: run.id, step })}
               className={cn(
                 "flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted",
-                selected?.runId === run.id &&
-                  selected.nodeId === step.nodeId &&
+                selected?.kind === "step" &&
+                  selected.runId === run.id &&
+                  selected.step.nodeId === step.nodeId &&
                   "bg-muted"
               )}
             >
@@ -50,6 +56,24 @@ export function LogsPanel({
               )}
             </button>
           ))}
+          {run.status === "COMPLETED" && run.sessionId && (
+            <button
+              onClick={() =>
+                onSelect({ kind: "replay", runId: run.id, sessionId: run.sessionId! })
+              }
+              className={cn(
+                "flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-muted",
+                selected?.kind === "replay" &&
+                  selected.runId === run.id &&
+                  "bg-muted"
+              )}
+            >
+              <span className="w-5 text-center text-muted-foreground" aria-hidden="true">
+                ▶
+              </span>
+              <span className="min-w-0 flex-1 truncate">Replay</span>
+            </button>
+          )}
         </section>
       ))}
     </div>

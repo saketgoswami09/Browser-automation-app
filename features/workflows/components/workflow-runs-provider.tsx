@@ -9,8 +9,10 @@ type WorkflowRun = ReturnType<
   typeof useRealtimeRunsWithTag<typeof runWorkflowTask>
 >["runs"][number]
 
+type WorkflowRunWithSessionId = WorkflowRun & { sessionId?: string }
+
 interface WorkflowRunsContextValue {
-  runs: WorkflowRun[]
+  runs: WorkflowRunWithSessionId[]
   error?: Error
 }
 
@@ -46,7 +48,12 @@ export function WorkflowRunsProvider({
   )
 
   const value = useMemo<WorkflowRunsContextValue>(
-    () => ({ runs, error }),
+    () => ({
+      // The recording becomes available after the browser session closes, so
+      // expose the session ID from final task output instead of live metadata.
+      runs: runs.map((run) => ({ ...run, sessionId: run.output?.sessionId })),
+      error,
+    }),
     [runs, error]
   )
 

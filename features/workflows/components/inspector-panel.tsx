@@ -1,6 +1,21 @@
-import type { RunStep } from "../tasks/run-workflow"
+import { SessionReplay } from "./session-replay"
+import type { RunSelection } from "./logs-panel"
 
-export function InspectorPanel({ step }: { step: RunStep }) {
+export function InspectorPanel({ selection }: { selection: RunSelection }) {
+  if (selection.kind === "replay") {
+    return (
+      <section className="flex min-h-0 flex-1 flex-col border-l border-border">
+        <header className="border-b border-border bg-card px-3 py-1.5 text-sm font-semibold">
+          Replay
+        </header>
+        <div className="min-h-0 flex-1 overflow-auto p-3">
+          <SessionReplay sessionId={selection.sessionId} />
+        </div>
+      </section>
+    )
+  }
+
+  const { step } = selection
   const hasOutput = step.output !== undefined
   return (
     <section className="flex min-h-0 flex-1 flex-col border-l border-border">
