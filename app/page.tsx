@@ -1,6 +1,7 @@
 import { Show } from "@clerk/nextjs"
 import { UserRound } from "lucide-react"
 import type { Metadata } from "next"
+import localFont from "next/font/local"
 import Image from "next/image"
 import Link from "next/link"
 import { Suspense } from "react"
@@ -11,6 +12,15 @@ import { LandingThemeToggle } from "./landing-theme-toggle"
 import { LandingUserButton } from "./landing-user-button"
 import { WorkflowExample } from "./workflow-example"
 import styles from "./landing.module.css"
+
+const gemunuLibre = localFont({
+  src: [
+    { path: "../public/fonts/gemunu-libre.regular.ttf", weight: "400" },
+    { path: "../public/fonts/gemunu-libre.semibold.ttf", weight: "600" },
+    { path: "../public/fonts/gemunu-libre.bold.ttf", weight: "700" },
+    { path: "../public/fonts/gemunu-libre.extrabold.ttf", weight: "800" },
+  ],
+})
 
 export const metadata: Metadata = {
   title: "Relaya | Build browser workflows together",
@@ -57,7 +67,7 @@ export default function LandingPage() {
 
       <main className={styles.main}>
         <section className={styles.hero} aria-labelledby="hero-title">
-          <h1 id="hero-title" className={styles.title}>
+          <h1 id="hero-title" className={`${styles.title} ${gemunuLibre.className}`}>
             <span className={styles.titleFirstLine}>Build browser</span>{" "}
             <span className={styles.titleLastLine}>
               workflows together
@@ -98,7 +108,7 @@ export default function LandingPage() {
             </p>
           </div>
           <div className={styles.tabletDemo}>
-          <WorkflowExample headingClassName="font-serif" />
+          <WorkflowExample headingClassName={gemunuLibre.className} />
           </div>
         </LandingTablet>
 
