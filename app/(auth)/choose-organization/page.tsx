@@ -7,8 +7,8 @@ export default function ChooseOrganizationPage() {
       <Suspense>
         <OrganizationList
           hidePersonal
-          afterSelectOrganizationUrl="/"
-          afterCreateOrganizationUrl="/"
+          afterSelectOrganizationUrl="/workflows"
+          afterCreateOrganizationUrl="/workflows"
         />
       </Suspense>
     </div>

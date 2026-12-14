@@ -1,7 +1,15 @@
-import { CreateWorkflowButton } from "./create-workflow-button"
+import { auth } from "@clerk/nextjs/server"
+import { redirect } from "next/navigation"
+import { CreateWorkflowButton } from "../create-workflow-button"
 import { Workflow } from "lucide-react"
 
-export default function DashboardPage() {
+export default async function DashboardPage() {
+  const { orgId } = await auth()
+
+  if (!orgId) {
+    redirect("/choose-organization")
+  }
+
   return (
     <main className="flex size-full items-center justify-center px-6">
       <div className="flex max-w-2xl flex-col items-center text-center">

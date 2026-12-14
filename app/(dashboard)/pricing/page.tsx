@@ -26,7 +26,7 @@ export default async function PricingPage() {
 
         <PricingTable
           for="organization"
-          newSubscriptionRedirectUrl="/"
+          newSubscriptionRedirectUrl="/workflows"
         />
       </div>
     </main>

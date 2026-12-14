@@ -6,7 +6,7 @@
 ![React](https://img.shields.io/badge/React-19.3.1-149ECA?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
-![Trigger.dev](https://img.shields.io/badge/Trigger.dev-4.9.0-16A34A)
+![Trigger.dev](https://img.shields.io/badge/Trigger.dev-4.9.6-16A34A)
 ![Stagehand](https://img.shields.io/badge/Stagehand-3.7.4-7C3AED)
 
 ## Project Overview
@@ -23,7 +23,7 @@ The project targets developers and operations teams working with repetitive brow
 - Clerk organization identity scopes database operations and collaboration rooms.
 - A reusable browser session and live task metadata connect automation execution to canvas feedback.
 
-**Current status:** early implementation with an integrated editor and execution path. The log panel is a placeholder, cancellation has no UI, and the root landing route needs correction. Limitations below describe current code; future improvements are proposals.
+**Current status:** the editor, collaborative authoring, workflow execution, run history, step output inspection, and Browserbase replay path are implemented. Free users have five workflow runs per Clerk user; Agent nodes and replay playback require the organization Pro plan. The root dashboard provides an empty-workspace screen. Detailed worker logs and cancellation controls are not implemented. Limitations below describe current code; future improvements are proposals.
 
 ## Table of Contents
 
@@ -48,11 +48,13 @@ The project targets developers and operations teams working with repetitive brow
 | --- | --- | --- |
 | Visual workflow editor | React Flow custom nodes, registry-generated palette, inspector fields, connections, selection, deletion, and zoom controls. | Implemented; new graphs begin with a Start node. |
 | Collaborative authoring | `useLiveblocksFlow` synchronizes nodes and edges; `Cursors` and `AvatarStack` expose presence. A workflow UUID doubles as its room ID. | Implemented through Liveblocks. |
-| AI browser operations | Stagehand executes navigation, actions, extraction, observation, and agent instructions inside Browserbase. | Five action types; Gemini 2.5 Flash is configured. |
+| AI browser operations | Stagehand executes navigation, actions, extraction, observation, and agent instructions inside Browserbase. | Open URL, Act, Extract, Observe, and Agent; Agent requires Pro. Gemini 2.5 Flash is configured. |
+| Email delivery | A Send Email node sends plain-text email through Resend. | Implemented; requires `RESEND_API_KEY` and uses Resend's onboarding sender. |
 | Outputs between steps | An upstream traversal exposes insertable `{{ nodeId.path }}` tokens; the worker resolves them against earlier results. | String substitution supports nested object and array paths. |
-| Background runs and feedback | A Server Action saves the graph and triggers a tagged task; a shared realtime subscription feeds node indicators. | Running/failure feedback implemented; detailed logs and output inspection incomplete. |
+| Background runs and feedback | A Server Action saves the graph and triggers a tagged task; a shared realtime subscription feeds node indicators and run history. | Five free runs per Clerk user; step output/error details are shown, but detailed worker logs are not. |
 | Organization workspaces | Clerk prebuilt auth, organization selection/switching/profile components, organization-filtered SQL, and private room groups. | Organization-level access; no custom workflow roles. |
 | Workflow lifecycle | Server Actions create generated-name workflows, list organization workflows, and delete rows and rooms. | Create/list/delete implemented; rename and version history absent. |
+| Browser session replay | Browserbase recordings are exposed through an authenticated server proxy and played in the console. | Completed-run replay is available to Pro organizations; session ownership is checked against the active organization. |
 | Adjustable workspace | Resizable canvas/log/inspector panes, collapsible sidebar, themes, and a `D` theme shortcut outside typing fields. | Primarily a desktop workspace. |
 
 ### Available nodes
@@ -67,8 +69,9 @@ Definitions live in [node-registry.ts](features/workflows/nodes/node-registry.ts
 | Extract | `instruction` | Calls `stagehand.extract()` without a custom schema and wraps its `extraction` property. | `extracted`, `raw` |
 | Observe | `instruction` | Calls `stagehand.observe()` and maps candidates to descriptions and selectors. | `actions` |
 | Agent | `instruction` | Creates a Stagehand agent using Gemini for planning and execution, then executes the instruction. | `succeeded`, `message`, `completed` |
+| Send Email | `to`, `subject`, `body` | Sends a plain-text message through Resend using `onboarding@resend.dev`. | `id` |
 
-Observe returns candidate data; Act currently accepts a fresh instruction rather than directly consuming an observed action object. Extract has no user-defined structured schema. Agent asserts its result type without runtime validation.
+Observe returns candidate data; Act currently accepts a fresh instruction rather than directly consuming an observed action object. Extract has no user-defined structured schema. Agent asserts its result type without runtime validation. Send Email requires a configured Resend API key and uses the provider's onboarding sender address.
 
 ## Technology Stack
 
@@ -83,11 +86,12 @@ Versions reflect `package.json`; `package-lock.json` records the resolved depend
 | Identity | Clerk Next.js 7.10.x / Clerk UI | Authentication and organizations | Prebuilt auth screens, organization switching, server identity, and profile resolution. |
 | Database | Neon serverless driver / Drizzle ORM 0.45.x | PostgreSQL persistence | HTTP database access, organization-filtered queries, and JSONB execution snapshots. |
 | Schema tooling | Drizzle Kit 0.31.x | Database changes | Push, migration generation, and migration application scripts. |
-| Background jobs | Trigger.dev 4.9.0 | Execution and live status | Tagged tasks, retries, metadata, scoped frontend read tokens, and shared React subscription. |
+| Background jobs | Trigger.dev 4.9.6 | Execution and live status | Tagged tasks, retries, metadata, scoped frontend read tokens, and shared React subscription. |
 | Automation | Stagehand 3.7.x / Browserbase | Remote browser control | One lazy session per task attempt and natural-language operations on its first page. |
 | AI | Google Gemini 2.5 Flash | Browser reasoning | Explicit model configuration in the task and Agent executor through the Browserbase-hosted path. |
 | Algorithms | `toposort` 2.0.x | Graph ordering | Cycle detection and dependency ordering. |
 | Presentation | Tailwind CSS 4, shadcn/ui, Radix UI, Lucide, `next-themes` | Styling and interaction | UI primitives, theme variables, icons, tooltips, toasts, and navigation. |
+| Email | Resend 6.43.x | Workflow email delivery | Send Email node; plain-text messages. |
 | Utilities | `react-resizable-panels` 4.24.x / `unique-names-generator` | Layout and naming | Adjustable panes and adjective-animal workflow names. |
 | Development | ESLint 9 / Prettier 3 / npm | Quality tooling | Next.js lint presets, Tailwind-aware formatting, type checking, and lockfile installation. |
 
@@ -144,7 +148,7 @@ flowchart LR
 | Collaborative draft | Liveblocks | Room storage synchronizes graph changes; React Flow provides the editor store. |
 | Workflow record and execution graph | PostgreSQL | Run writes a snapshot; the editor does not hydrate from this database graph. |
 | Run lifecycle | Trigger.dev | Tagged runs, `metadata.steps`, and final output provide execution status. |
-| Intermediate outputs | Worker memory | An output map supports interpolation within one attempt; results are not stored in the workflow table or returned in task output. |
+| Intermediate outputs | Worker memory and Trigger.dev output | An output map supports interpolation within one attempt; step outputs are published to run metadata/output and are not stored in the workflow table. |
 | Selection, viewport, focus, and tabs | React Flow / React | UI state drives the local inspector and controls. |
 
 Collaborative edits are not automatically written to PostgreSQL. A task receives workflow and organization IDs, then reloads the saved graph. These boundaries matter for queued-run consistency and recovery.
@@ -161,7 +165,7 @@ Collaborative edits are not automatically written to PostgreSQL. A task receives
 6. The server creates a one-hour public token restricted to reading runs tagged `workflow:<uuid>`.
 7. Room, run-state, and React Flow providers mount the editor. A new room starts with one Start node.
 
-The root landing route is incomplete; see [Getting Started](#getting-started) before a first-run demo.
+The dashboard at `/workflows` shows an empty-workspace prompt with a create-workflow action; the sidebar provides organization workflow navigation.
 
 ### Configure data flow
 
@@ -188,7 +192,7 @@ sequenceDiagram
     User->>Editor: Click Run
     Editor->>Editor: Validate trigger count, edges, and cycles
     Editor->>Action: runWorkflowAction(id, graph)
-    Action->>Action: Resolve organization and validate graph
+    Action->>Action: Resolve user and organization; check plan and usage
     Action->>DB: Update matching workflow graph
     Action->>Trigger: Trigger IDs with workflow tag
     Trigger-->>Action: Run handle
@@ -210,7 +214,7 @@ sequenceDiagram
     Trigger-->>Editor: Final output and status
 ```
 
-An executor exception marks its node failed, flushes metadata, attempts browser cleanup, and rethrows for Trigger.dev retries. The canvas prefers final output and otherwise reads metadata. Worker messages use Trigger.dev logging; the application Logs panel currently renders only a label.
+An executor exception marks its node failed, flushes metadata, attempts browser cleanup, and rethrows for Trigger.dev retries. The console lists run steps, shows step output/error details, and offers a replay for completed runs. Browserbase's API key stays server-side; the replay endpoint checks the session's organization metadata before proxying the HLS playlist. Worker messages use Trigger.dev logging, but detailed worker logs are not shown in the UI.
 
 ### Delete a workflow
 
@@ -261,7 +265,7 @@ The task publishes `RunStep[]` in `metadata.steps`. Explicitly flushing `running
 
 ## Database Design
 
-The application defines one table in [schema.ts](features/workflows/lib/schema.ts). [lib/db/index.ts](lib/db/index.ts) creates Drizzle over Neon's HTTP driver and re-exports the schema.
+The application defines the `workflows` and `free_workflow_usage` tables in [schema.ts](features/workflows/lib/schema.ts). [lib/db/index.ts](lib/db/index.ts) creates Drizzle over Neon's HTTP driver and re-exports the schema.
 
 | Column | Type | Constraints/default | Purpose |
 | --- | --- | --- | --- |
@@ -272,13 +276,17 @@ The application defines one table in [schema.ts](features/workflows/lib/schema.t
 | `created_at` | Timestamp | Not null; `now()` | Creation time and descending list order. |
 | `updated_at` | Timestamp | Not null; `now()` | Explicitly updated on graph save; no database update trigger. |
 
+The `free_workflow_usage` table stores a per-Clerk-user run counter (`user_id`, `run_count`, and `updated_at`). Free runs are limited to five per user across organizations; Pro organizations skip this quota. The counter increments before the Trigger.dev task is launched, so a failed trigger may still consume a free run.
+
+`free_workflow_usage` has a `user_id` text primary key, `run_count` integer defaulting to zero, and `updated_at` timestamp. It is independent of organization membership.
+
 `Workflow` derives from `typeof workflows.$inferSelect`. The JSONB column has no database-level graph constraints.
 
 Clerk owns identity and membership; there are no local identity tables or external foreign keys. Liveblocks owns shared room storage and presence. Trigger.dev owns run records; no local run/step tables exist. JSONB keeps evolving graph structures together while sacrificing relational node constraints and convenient per-node querying.
 
 The primary key is the only schema-declared index. There is no `org_id`, composite organization/creation-time, or JSONB index. Lists filter by organization and sort by creation time without pagination; detail reads, updates, and deletes combine organization and workflow ID.
 
-Drizzle writes generated migrations to `drizzle/`, but no migration directory is committed. The supplied `db:push` script supports fresh development setup.
+Drizzle migrations live in `drizzle/`; `db:push` is also available for direct schema synchronization during fresh development setup. Review generated SQL before applying migration-based changes.
 
 ## API Documentation
 
@@ -288,6 +296,8 @@ Drizzle writes generated migrations to `drizzle/`, but no migration directory is
 | --- | --- | --- | --- |
 | `POST /api/liveblocks/auth` | Clerk user and active organization | No application body required by handler. | Calls `identifyUser()` with user ID, organization/group IDs, and profile information; forwards Liveblocks body/status. Explicit `401` for missing identity and `500` on handled errors. |
 | `POST /api/liveblocks/users` | Clerk user and active organization | `{ "userIds": ["user_example"] }` | Ordered array of `{ "name": "...", "avatar": "..." }` entries or `null`; empty list returns `[]`. Invalid array shape returns `400`; handled server errors return `500`. |
+| `GET /api/replays/<sessionId>` | Clerk user, active organization, and Pro plan | Browserbase session ID in path. | Proxies the session's HLS playlist after verifying the session belongs to the active organization; returns `425` while the recording is being prepared. |
+| `GET /pricing` | Clerk user with an active organization | None. | Displays Clerk's organization pricing table; Agent and replay access use the `org:pro` plan feature. |
 
 Clerk middleware can handle unauthenticated requests before these handler responses. User resolution filters invalid strings, deduplicates lookups, queries Clerk in parallel batches of up to 100, and reconstructs original order. It does not filter users by organization membership or cap total input length.
 
@@ -299,7 +309,7 @@ Workflow mutations use [actions.ts](features/workflows/actions.ts) through Next.
 | --- | --- | --- | --- |
 | `createWorkflowAction` | `name` | Insert, revalidate, redirect to detail. | Organization derived from session. |
 | `deleteWorkflowAction` | Workflow `id` | Delete row and room; redirect to `/`. | Requires a matching organization row; missing rows throw. |
-| `runWorkflowAction` | `{ id, graph }` | Validate, save, trigger, return run handle. | Save is organization-filtered; worker reads by organization and ID. The save does not verify a row matched before triggering. |
+| `runWorkflowAction` | `{ id, graph }` | Validate, save, apply plan/quota rules, trigger, return run handle. | Agent nodes require Pro. Free runs are capped at five per Clerk user. Save is organization-filtered; worker reads by organization and ID. The save does not verify a row matched before triggering. |
 | `cancelWorkflowRunAction` | `runId` | Calls `runs.cancel()`. | Checks active organization but does not verify run ownership; no UI invokes it. |
 
 The detail page also mints a read-only token for the workflow run tag, expiring after one hour. No automatic refresh flow is implemented.
@@ -315,7 +325,7 @@ The detail page also mints a read-only token for the workflow run tag, expiring 
 - Server and worker credentials use environment variables; `.env*` files are Git-ignored.
 - Shared graph checks, executor input checks, API request checks, handled server errors, and route loading/not-found/error boundaries provide basic validation and recovery UI.
 
-Known gaps include cancellation ownership, unrestricted organization-member resolution, and incomplete runtime graph validation. There is no application-defined database row-level security, rate limiter, browser URL policy, or custom role enforcement. Graph instructions and browser data pass through the configured external automation services.
+Known gaps include cancellation ownership, unrestricted organization-member resolution, and incomplete runtime graph validation. Free usage is counted per Clerk user, while Pro status is organization-scoped. There is no application-defined database row-level security, general rate limiter, browser URL policy, or custom role enforcement. Graph instructions and browser data pass through the configured external automation services.
 
 ### Implemented performance choices
 
@@ -339,7 +349,7 @@ relaya/
 │   ├── (auth)/                       # Sign-in, sign-up, organization selection
 │   ├── (dashboard)/
 │   │   ├── layout.tsx                # Sidebar and workspace frame
-│   │   ├── page.tsx                  # Incomplete root landing route
+│   │   ├── page.tsx                  # Empty-workspace dashboard
 │   │   └── workflows/[id]/           # Editor page, loading/error/not-found UI
 │   ├── api/liveblocks/{auth,users}/  # Identity and profile endpoints
 │   ├── organization-profile/         # Clerk organization management
@@ -356,7 +366,7 @@ relaya/
 │   │   ├── workflow-runs-provider.tsx # Shared realtime subscription
 │   │   ├── workflow-shell.tsx        # Resizable layout
 │   │   ├── workflow-nav.tsx          # Listing and creation UI
-│   │   └── logs.tsx                  # Placeholder
+│   │   └── logs.tsx                  # Run steps and replay selection
 │   ├── hooks/use-upstream-connections.ts # Ancestor output discovery
 │   ├── lib/
 │   │   ├── schema.ts                 # Drizzle schema and workflow types
@@ -422,6 +432,7 @@ DATABASE_URL=postgresql://USER:PASSWORD@YOUR_NEON_HOST/DATABASE?sslmode=require
 LIVEBLOCKS_SECRET_KEY=sk_REPLACE_ME
 TRIGGER_SECRET_KEY=tr_dev_REPLACE_ME
 BROWSERBASE_API_KEY=REPLACE_ME
+RESEND_API_KEY=re_REPLACE_ME
 ```
 
 | Configuration | Consumer / requirement |
@@ -432,10 +443,11 @@ BROWSERBASE_API_KEY=REPLACE_ME
 | `LIVEBLOCKS_SECRET_KEY` | Next.js room administration and identity; the module throws immediately if missing. |
 | `TRIGGER_SECRET_KEY` | Next.js task triggers, read-token creation, and cancellation. Match the worker environment. |
 | `BROWSERBASE_API_KEY` | Worker; explicitly passed to Stagehand. No separate provider key is configured by application code. |
+| `RESEND_API_KEY` | Worker email node; required only for workflows containing Send Email. |
 
 The client uses a Liveblocks auth endpoint, so `NEXT_PUBLIC_LIVEBLOCKS_PUBLIC_KEY` is unnecessary for this flow. Application code does not read `NEON_BRANCH_ID` or `NEON_FUNCTION_HOST_SUFFIX`. Stagehand can optionally read `BROWSERBASE_PROJECT_ID` to select a Browserbase project.
 
-Set `project` in `trigger.config.ts` to your own Trigger.dev project reference; the committed reference belongs to the original setup. Keep CLI/SDK/hooks/build versions aligned at `4.9.0`.
+Set `project` in `trigger.config.ts` to your own Trigger.dev project reference; the committed reference belongs to the original setup. Keep CLI/SDK/hooks/build versions aligned at `4.9.6`.
 
 ### Database setup
 
@@ -465,15 +477,15 @@ npm run dev
 Authenticate and start the task worker in another:
 
 ```bash
-npx trigger.dev@4.9.0 login
-npx trigger.dev@4.9.0 dev --env-file .env.local
+npx trigger.dev@4.9.6 login
+npx trigger.dev@4.9.6 dev --env-file .env.local
 ```
 
 The [`dev` command](https://trigger.dev/docs/cli-dev-commands) runs tasks locally; `--env-file` supplies local task variables. Starting Next.js alone does not start a worker.
 
 Visit `http://localhost:3000/sign-in`, then `/choose-organization`. Editor URLs are `/workflows/<uuid>`. A basic graph is **Start → Open URL → Extract**: configure the URL/instruction, connect the nodes, and click Run. Canvas indicators show progress; Trigger.dev provides worker logs.
 
-**First-run limitation:** `app/(dashboard)/page.tsx` expects `params.id`, although `/` has no dynamic ID. Organization selection and deletion redirect there, so the landing screen can return not-found or fail. The not-found UI links to `/workflows`, which has no index page. Correcting those routes is required for a complete onboarding/demo flow.
+**First-run note:** `/` is the public landing page. The dashboard at `/workflows` has a create action and a sidebar for selecting workflows.
 
 ### Production build and deployment
 
@@ -487,7 +499,7 @@ Configure production Clerk, database, Liveblocks, and Trigger.dev variables on t
 Set production `DATABASE_URL` and `BROWSERBASE_API_KEY` in Trigger.dev, then deploy the worker separately:
 
 ```bash
-npx trigger.dev@4.9.0 deploy --env prod
+npx trigger.dev@4.9.6 deploy --env prod
 ```
 
 The [`deploy` command](https://trigger.dev/docs/cli-deploy-commands) registers the worker independently of the web build. A deployment env file hydrates the CLI process, not deployed task secrets; configure those in the worker environment. The web server's production Trigger.dev key must target the same project/environment.
@@ -529,14 +541,14 @@ The engineering depth lies in coordinating graph dependencies, collaborative sta
 
 These are **proposed improvements**, not implemented features or a committed roadmap.
 
-- [ ] Correct landing/index routes and complete first-run onboarding.
+- [ ] Complete first-run onboarding and provide a workflow index page at `/workflows` (the sidebar is the current workflow navigation).
 - [ ] Verify cancellation ownership, restrict profile lookup to organization members, and reject unmatched workflow updates before triggering.
 - [ ] Add runtime node/graph schemas, endpoint and Start-reachability checks, reference validation, and URL/protocol policy.
 - [ ] Execute immutable graph revisions and associate each run with its revision.
 - [ ] Add idempotency, explicit concurrency policy, appropriate step recovery, and guaranteed cleanup across failure/cancellation paths.
-- [ ] Implement logs, outputs, run history, authorized Stop controls, launch/subscription error UI, and token refresh.
+- [ ] Implement detailed worker logs, authorized Stop controls, launch/subscription error UI, and token refresh.
 - [ ] Define executor success contracts, structured extraction schemas, and consistent Start-node progress.
-- [ ] Add organization/time indexing, pagination, committed migrations, and cross-service deletion recovery.
+- [ ] Add organization/time indexing, pagination, and cross-service deletion recovery.
 - [ ] Test graph ordering, interpolation, tenant boundaries, failure behavior, and draft/run consistency; automate checks in CI.
 - [ ] Improve small-screen layout; sidebar mobile mode is currently hardcoded off.
 
@@ -554,6 +566,6 @@ These are **proposed improvements**, not implemented features or a committed roa
 
 ![Canvas design reference showing the intended collaborative workspace](design/canvas.png)
 
-This is a design reference, not evidence of current runtime behavior. It includes a Send Email entry absent from the node registry. Other designs show detailed logs/outputs whose application component remains a placeholder.
+This is a design reference, not evidence of current runtime behavior. The Send Email node is now implemented. Other designs show detailed logs and output inspection that remain incomplete.
 
 </details>

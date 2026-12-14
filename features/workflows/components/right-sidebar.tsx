@@ -396,8 +396,12 @@ function RunButton({ workflowId }: { workflowId: string }) {
         startTransition(async () => {
           try {
             await runWorkflowAction({ id: workflowId, graph })
-          } catch {
-            toast.error("Could not start the workflow run.")
+          } catch (error) {
+            toast.error(
+              error instanceof Error
+                ? error.message
+                : "Could not start the workflow run."
+            )
           }
         })
       }}

@@ -1,6 +1,8 @@
 
 import { OrganizationSwitcher, UserButton } from "@clerk/nextjs"
 import { auth } from "@clerk/nextjs/server"
+import Image from "next/image"
+import Link from "next/link"
 import {
   Sidebar,
   SidebarContent,
@@ -22,9 +24,9 @@ export async function AppSidebar() {
       <SidebarHeader className="flex-row items-center justify-between group-data-[state=collapsed]:justify-center">
         <div className="flex-1 min-w-0 group-data-[state=collapsed]:hidden overflow-hidden shrink-0">
           <OrganizationSwitcher
-          afterCreateOrganizationUrl="/"
-          afterSelectOrganizationUrl="/"
-          afterLeaveOrganizationUrl="/"
+            afterCreateOrganizationUrl="/workflows"
+            afterSelectOrganizationUrl="/workflows"
+            afterLeaveOrganizationUrl="/workflows"
             hidePersonal
             appearance={{
               elements: {
@@ -40,6 +42,12 @@ export async function AppSidebar() {
         <WorkflowNav workflows={workflows} onCreateWorkflow={createWorkflowAction} />
       </SidebarContent>
       <SidebarFooter>
+        <Link
+          href="/"
+          className="flex size-8 items-center justify-center rounded-md hover:bg-sidebar-accent"
+        >
+          <Image src="/logo.svg" alt="Relaya home" width={25} height={18} />
+        </Link>
         <UserButton
           appearance={{
             elements: {

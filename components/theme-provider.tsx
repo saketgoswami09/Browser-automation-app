@@ -13,7 +13,6 @@ function ThemeProvider({
       defaultTheme="system"
       enableSystem
       disableTransitionOnChange
-      scriptProps={{ type: 'application/json' }}
       {...props}
     >
       <ThemeHotkey />
@@ -36,7 +35,7 @@ function isTypingTarget(target: EventTarget | null) {
 }
 
 function ThemeHotkey() {
-  const { resolvedTheme, setTheme } = useTheme()
+  const { toggleTheme } = useThemeState()
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -56,7 +55,7 @@ function ThemeHotkey() {
         return
       }
 
-      setTheme(resolvedTheme === "dark" ? "light" : "dark")
+      toggleTheme()
     }
 
     window.addEventListener("keydown", onKeyDown)
@@ -64,9 +63,31 @@ function ThemeHotkey() {
     return () => {
       window.removeEventListener("keydown", onKeyDown)
     }
-  }, [resolvedTheme, setTheme])
+  }, [toggleTheme])
 
   return null
 }
 
-export { ThemeProvider }
+const subscribeToHydration = () => () => {}
+
+function useThemeState() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const mounted = React.useSyncExternalStore(
+    subscribeToHydration,
+    () => true,
+    () => false
+  )
+  const toggleTheme = React.useCallback(() => {
+    const dark = resolvedTheme
+      ? resolvedTheme === "dark"
+      : document.documentElement.classList.contains("dark")
+    setTheme(dark ? "light" : "dark")
+  }, [resolvedTheme, setTheme])
+
+  return {
+    isDark: mounted && resolvedTheme ? resolvedTheme === "dark" : undefined,
+    toggleTheme,
+  }
+}
+
+export { ThemeProvider, useThemeState }
