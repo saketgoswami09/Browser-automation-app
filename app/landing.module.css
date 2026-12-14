@@ -32,7 +32,7 @@
 }
 
 .header {
-  width: min(calc(100% - 48px), 960px);
+  width: min(calc(100% - 48px), 1640px);
   min-height: var(--landing-header-height);
   margin-inline: auto;
   padding-top: 39px;
@@ -59,24 +59,35 @@
   white-space: nowrap;
 }
 
-.nav a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
 .brand {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
   min-height: 40px;
 }
 
+.logoHoverText {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  width: max-content;
+  color: var(--foreground);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .account {
   --landing-account-size: 40px;
+  display: flex;
   flex: none;
   width: var(--landing-account-size);
   aspect-ratio: 1;
   margin-inline-start: 9px;
+  align-items: center;
+  justify-content: center;
 }
 
 .signIn {

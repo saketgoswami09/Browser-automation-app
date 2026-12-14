@@ -1,0 +1,238 @@
+.page {
+  min-height: 100%;
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 50% 8%, rgb(102 88 232 / 7%), transparent 34rem),
+    var(--background);
+}
+
+.content {
+  width: min(100% - 48px, 1000px);
+  margin-inline: auto;
+  padding-block: clamp(56px, 9vh, 104px) 56px;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto 58px;
+  text-align: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid rgb(102 88 232 / 15%);
+  border-radius: 999px;
+  background: rgb(102 88 232 / 8%);
+  color: #6658e8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.heading h1 {
+  margin: 20px 0 12px;
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+}
+
+.heading p {
+  max-width: 480px;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.planGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 22px;
+  width: min(100%, 920px);
+  margin-inline: auto;
+}
+
+.planCard,
+.proCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 30px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: 0 14px 38px rgb(24 24 32 / 5%);
+}
+
+.proCard {
+  border: 2px solid rgb(102 88 232 / 26%);
+  padding: 0 28px 28px;
+  box-shadow: 0 18px 48px rgb(102 88 232 / 9%);
+}
+
+.recommended {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 45px;
+  margin: 0 -28px 27px;
+  border-radius: 21px 21px 0 0;
+  background: rgb(102 88 232 / 9%);
+  color: #6658e8;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.proContent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.planName {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.price {
+  margin: 0;
+  font-size: clamp(42px, 5vw, 58px);
+  font-weight: 650;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.price span {
+  margin-inline-start: 4px;
+  font-size: 15px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.description {
+  min-height: 48px;
+  margin: 17px 0 22px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.freeAction,
+.proContent :global(button) {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(102 88 232 / 10%);
+  color: #584bd2;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.freeAction:hover {
+  background: rgb(102 88 232 / 16%);
+  transform: translateY(-1px);
+}
+
+.proContent :global(button) {
+  background: #6658e8;
+  color: white;
+}
+
+.proContent :global(button:hover) {
+  background: #584bd2;
+  transform: translateY(-1px);
+}
+
+.features {
+  display: grid;
+  gap: 16px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  position: relative;
+  padding-inline-start: 25px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.features li svg {
+  position: absolute;
+  inset-inline-start: 0;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  color: #6658e8;
+}
+
+.footnote {
+  margin: 24px 0 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+}
+
+.loading {
+  width: min(100%, 900px);
+  height: 410px;
+  margin-inline: auto;
+  border-radius: 22px;
+  background: var(--muted);
+  animation: pulse 1.3s ease-in-out infinite alternate;
+}
+
+.planError {
+  padding: 24px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+@keyframes pulse {
+  to { opacity: 0.55; }
+}
+
+@media (max-width: 640px) {
+  .content {
+    width: min(100% - 32px, 520px);
+    padding-block: 48px 36px;
+  }
+
+  .heading {
+    margin-bottom: 36px;
+  }
+
+  .planGrid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .freeAction,
+  .proContent :global(button) {
+    transition: none;
+  }
+
+  .loading {
+    animation: none;
+  }
+}

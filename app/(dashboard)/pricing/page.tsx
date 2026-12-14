@@ -1,6 +1,9 @@
-import { PricingTable } from "@clerk/nextjs"
 import { auth } from "@clerk/nextjs/server"
+import { Sparkles } from "lucide-react"
 import { redirect } from "next/navigation"
+
+import { PlanCards } from "./plan-cards"
+import styles from "./pricing.module.css"
 
 export default async function PricingPage() {
   const { orgId } = await auth()
@@ -10,24 +13,19 @@ export default async function PricingPage() {
   }
 
   return (
-    <main className="min-h-0 flex-1 overflow-y-auto bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10 md:px-10">
-        <header className="max-w-2xl space-y-3">
-          <p className="text-sm font-medium text-muted-foreground">
-            Organization billing
-          </p>
-          <h1 className="text-3xl font-semibold tracking-tight">
-            Choose the right plan for your team
-          </h1>
-          <p className="text-muted-foreground">
-            Upgrade your organization to Pro to unlock more for your workflows.
-          </p>
+    <main className={styles.page}>
+      <div className={styles.content}>
+        <header className={styles.heading}>
+          <span className={styles.eyebrow}>
+            <Sparkles size={14} aria-hidden="true" />
+            Plans
+          </span>
+          <h1>Simple plans for better workflows</h1>
+          <p>Start for free, then upgrade your organization when you need more.</p>
         </header>
 
-        <PricingTable
-          for="organization"
-          newSubscriptionRedirectUrl="/workflows"
-        />
+        <PlanCards />
+        <p className={styles.footnote}>Billed monthly. Manage or cancel anytime.</p>
       </div>
     </main>
   )

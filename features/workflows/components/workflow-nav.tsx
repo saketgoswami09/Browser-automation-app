@@ -3,9 +3,14 @@
 import { useTransition } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { PlusIcon, WorkflowIcon } from "lucide-react"
+import { ChevronDownIcon, PlusIcon, WorkflowIcon } from "lucide-react"
 
 import { generateSlug } from "@/features/workflows/lib/generate-slug"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   Popover,
   PopoverContent,
@@ -13,7 +18,6 @@ import {
 } from "@/components/ui/popover"
 import {
   SidebarGroup,
-  SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
@@ -33,6 +37,8 @@ export function WorkflowNav({ workflows, onCreateWorkflow }: WorkflowNavProps) {
   const { state } = useSidebar()
   const pathname = usePathname()
   const [isPending, startTransition] = useTransition()
+  const currentWorkflow = workflows.find((workflow) => pathname === `/workflows/${workflow.id}`)
+  const recentWorkflows = workflows.filter((workflow) => workflow.id !== currentWorkflow?.id)
 
   const handleCreateWorkflow = () => {
     startTransition(async () => {
@@ -40,7 +46,7 @@ export function WorkflowNav({ workflows, onCreateWorkflow }: WorkflowNavProps) {
     })
   }
 
-  const workflowItems = workflows.map((workflow) => (
+  const workflowItems = recentWorkflows.map((workflow) => (
     <SidebarMenuItem key={workflow.id}>
       <SidebarMenuButton
         asChild
@@ -55,7 +61,7 @@ export function WorkflowNav({ workflows, onCreateWorkflow }: WorkflowNavProps) {
 
   if (state === "collapsed") {
     return (
-      <SidebarGroup>
+    <SidebarGroup>
         <SidebarGroupContent>
           <SidebarMenu>
             <SidebarMenuItem>
@@ -90,19 +96,45 @@ export function WorkflowNav({ workflows, onCreateWorkflow }: WorkflowNavProps) {
   }
 
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Workflows</SidebarGroupLabel>
-      <SidebarGroupAction
-        title="New workflow"
-        onClick={handleCreateWorkflow}
-        disabled={isPending}
-      >
-        <PlusIcon />
-        <span className="sr-only">New workflow</span>
-      </SidebarGroupAction>
-      <SidebarGroupContent>
-        <SidebarMenu className="gap-y-0.5">{workflowItems}</SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
+    <>
+      <SidebarGroup>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={handleCreateWorkflow} disabled={isPending}>
+              <PlusIcon />
+              <span>New workflow</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarGroup>
+      {currentWorkflow && (
+        <SidebarGroup className="pt-0">
+          <SidebarGroupLabel>Current workflow</SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive>
+                <Link href={`/workflows/${currentWorkflow.id}`}>
+                  <WorkflowIcon />
+                  <span>{currentWorkflow.name}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+      )}
+      <SidebarGroup>
+        <Collapsible defaultOpen={false} className="group/recent-activity">
+          <CollapsibleTrigger className="flex h-8 w-full items-center justify-between rounded-md px-2 text-xs font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+            <span>Recent activity</span>
+            <ChevronDownIcon className="size-4 transition-transform group-data-[state=open]/recent-activity:rotate-180" />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-y-0.5">{workflowItems}</SidebarMenu>
+            </SidebarGroupContent>
+          </CollapsibleContent>
+        </Collapsible>
+      </SidebarGroup>
+    </>
   )
 }

@@ -14,6 +14,7 @@ import {
 import { WorkflowNav } from "@/features/workflows/components/workflow-nav"
 import { listWorkflows } from "@/features/workflows/data"
 import { createWorkflowAction } from "@/features/workflows/actions"
+import { HelpCircle, Settings } from "lucide-react"
 
 export async function AppSidebar() {
   const { orgId } = await auth()
@@ -22,7 +23,16 @@ export async function AppSidebar() {
   return (
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader className="flex-row items-center justify-between group-data-[state=collapsed]:justify-center">
-        <div className="flex-1 min-w-0 group-data-[state=collapsed]:hidden overflow-hidden shrink-0">
+        <Link href="/" aria-label="Relaya home" className="flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-sidebar-accent">
+          <Image src="/logo.svg" alt="" width={25} height={18} />
+        </Link>
+        <SidebarTrigger />
+      </SidebarHeader>
+      <SidebarContent>
+        <WorkflowNav workflows={workflows} onCreateWorkflow={createWorkflowAction} />
+      </SidebarContent>
+      <SidebarFooter>
+        <div className="min-w-0 group-data-[state=collapsed]:hidden">
           <OrganizationSwitcher
             afterCreateOrganizationUrl="/workflows"
             afterSelectOrganizationUrl="/workflows"
@@ -36,17 +46,11 @@ export async function AppSidebar() {
             }}
           />
         </div>
-        <SidebarTrigger />
-      </SidebarHeader>
-      <SidebarContent>
-        <WorkflowNav workflows={workflows} onCreateWorkflow={createWorkflowAction} />
-      </SidebarContent>
-      <SidebarFooter>
-        <Link
-          href="/"
-          className="flex size-8 items-center justify-center rounded-md hover:bg-sidebar-accent"
-        >
-          <Image src="/logo.svg" alt="Relaya home" width={25} height={18} />
+        <Link href="mailto:support@relaya.app" className="flex h-9 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent group-data-[state=collapsed]:justify-center" title="Help and support">
+          <HelpCircle className="size-4 shrink-0" /><span className="group-data-[state=collapsed]:hidden">Help and support</span>
+        </Link>
+        <Link href="/organization-profile" className="flex h-9 items-center gap-2 rounded-md px-2 text-sm hover:bg-sidebar-accent group-data-[state=collapsed]:justify-center" title="Settings">
+          <Settings className="size-4 shrink-0" /><span className="group-data-[state=collapsed]:hidden">Settings</span>
         </Link>
         <UserButton
           appearance={{

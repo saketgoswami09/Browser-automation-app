@@ -7,6 +7,7 @@ import Link from "next/link"
 import { Suspense } from "react"
 
 import { LandingOrbits } from "./landing-orbits"
+import { LandingNavEffects } from "./landing-nav-effects"
 import { LandingTablet } from "./landing-tablet"
 import { LandingThemeToggle } from "./landing-theme-toggle"
 import { LandingUserButton } from "./landing-user-button"
@@ -33,10 +34,13 @@ export default function LandingPage() {
     <div className={styles.page}>
       <header className={styles.header}>
         <nav className={styles.nav} aria-label="Main navigation">
-          <Link href="/" className={styles.brand}>
-            <Image src="/logo.svg" alt="Relaya home" width={25} height={18} />
+          <Link href="/" className={styles.brand} data-nav-logo>
+            <Image src="/logo.svg" alt="Relaya home" width={40} height={32} />
+            <span className={styles.logoHoverText} data-logo-hover-text>
+              How it works
+            </span>
           </Link>
-          <a href="#how-it-works">How it works?</a>
+          
           <div className={styles.navEnd}>
             <Link href="/pricing" prefetch={false}>
               Pricing
@@ -62,6 +66,7 @@ export default function LandingPage() {
               </div>
             </Suspense>
           </div>
+          <LandingNavEffects />
         </nav>
       </header>
 

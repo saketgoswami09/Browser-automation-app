@@ -8,6 +8,7 @@ export function LandingUserButton() {
     <UserButton
       appearance={{
         elements: {
+          rootBox: "flex size-full items-center justify-center",
           avatarBox: "size-(--landing-account-size)",
           userButtonTrigger: "size-(--landing-account-size)",
         },
