@@ -4,7 +4,7 @@
 // lands on an object/array drops in its JSON so it survives inside text.
 export type NodeOutputs = Record<string, unknown>
 
-const PLACEHOLDER = /\{\{\s*([^}]+?)\s*\}\}/g
+export const PLACEHOLDER = /\{\{\s*([^}]+?)\s*\}\}/g
 
 // Walks a dotted/bracketed path (e.g. `items[0].name`) off the outputs map,
 // treating the first segment as the node id. Returns undefined the moment the

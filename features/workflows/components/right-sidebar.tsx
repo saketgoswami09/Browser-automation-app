@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useRef, useState, useTransition } from "react"
 import { useLatestRunSteps } from "@/features/workflows/components/workflow-runs-provider"
 import { useReactFlow, useStore } from "@xyflow/react"
 import {
@@ -25,11 +25,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Input } from "@/components/ui/input"
+import { InterpolatedField, type FieldHandle } from "./interpolated-field"
 import { Label } from "@/components/ui/label"
 import { ResizablePanel } from "@/components/ui/resizable"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { NodeIcon } from "./node-icon"
 
@@ -44,7 +43,6 @@ import { validateGraph } from "@/features/workflows/lib/vaildate-graph"
 import {
   nodeRegistry,
   type NodeDefinition,
-  type NodeField,
   type NodeType,
   type StepNodeKind,
   type StepNodeType,
@@ -84,50 +82,13 @@ function Section({
 // Editor tab — edits the fields of the selected node.
 // ---------------------------------------------------------------------------
 
-// A single editor field for a node property. Renders a multi-line textarea when
-// the field opts in via `multiline`, otherwise a single-line input.
-function Field({
-  field,
-  value,
-  onChange,
-  onFocus,
-}: {
-  field: NodeField
-  value: string
-  onChange: (value: string) => void
-  // Fires when the field gains focus, so the Connections chips know which
-  // field a clicked token should land in.
-  onFocus: () => void
-}) {
-  if (field.multiline) {
-    return (
-      <Textarea
-        id={field.key}
-        value={value}
-        placeholder={field.placeholder}
-        onFocus={onFocus}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    )
-  }
-
-  return (
-    <Input
-      id={field.key}
-      value={value}
-      placeholder={field.placeholder}
-      onFocus={onFocus}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  )
-}
-
 // The Editor tab: one input per field on the selected node, or an empty state.
 function Inspector({ node }: { node: StepNodeType | undefined }) {
   const { updateNodeData } = useReactFlow<StepNodeType>()
   // Outputs of every node upstream of the selected one, as insertable {{ }}
   // tokens. Empty when nothing feeds into this node.
-  const connections = useUpstreamConnections()
+  const connections = useUpstreamConnections(node?.id)
+  const activeField = useRef<FieldHandle>(null)
   // The field a clicked chip inserts into — whichever was focused most recently.
   // Reset per selected node since this component is keyed by node id.
   const [activeFieldKey, setActiveFieldKey] = useState<string | null>(null)
@@ -146,13 +107,6 @@ function Inspector({ node }: { node: StepNodeType | undefined }) {
   // Untouched fields fall back to the first one, so a chip always has a home.
   const targetKey = activeFieldKey ?? def.fields[0]?.key
 
-  const insertToken = (token: string) => {
-    if (!targetKey) return
-    updateNodeData(node.id, {
-      values: { ...values, [targetKey]: (values[targetKey] ?? "") + token },
-    })
-  }
-
   return (
     <Section title={title} icon={<NodeIcon type={type} />}>
       <div className="flex flex-col gap-3 p-3">
@@ -161,11 +115,17 @@ function Inspector({ node }: { node: StepNodeType | undefined }) {
         ) : (
           def.fields.map((field) => (
             <div key={field.key} className="flex flex-col gap-1.5">
-              <Label htmlFor={field.key} className="text-xs">
+              <Label
+                id={`label-${field.key}`}
+                onClick={() => document.getElementById(field.key)?.focus()}
+                className="text-xs"
+              >
                 {field.label}
                 {field.required && <span className="text-destructive">*</span>}
               </Label>
-              <Field
+              <InterpolatedField
+                ref={field.key === targetKey ? activeField : null}
+                connections={connections}
                 field={field}
                 value={values[field.key] ?? ""}
                 onFocus={() => setActiveFieldKey(field.key)}
@@ -189,7 +149,7 @@ function Inspector({ node }: { node: StepNodeType | undefined }) {
                 <button
                   key={connection.token}
                   type="button"
-                  onClick={() => insertToken(connection.token)}
+                  onClick={() => activeField.current?.insert(connection.token)}
                   className="flex max-w-full items-center gap-1.5 rounded-md border border-border bg-card px-1.5 py-1 text-xs hover:bg-accent"
                 >
                   <NodeIcon type={connection.nodeType} className="size-4" />

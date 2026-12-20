@@ -1,3 +1,5 @@
+import { useUpstreamConnections } from "../hooks/use-upstream-connections"
+import { ReferencePreview } from "./reference-chip"
 import { Handle, Position } from "@xyflow/react"
 import { Check } from "lucide-react"
 
@@ -9,6 +11,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 
 export function StepNodeView({
+  id,
   data,
   selected,
   isRunning,
@@ -17,6 +20,7 @@ export function StepNodeView({
   vertical = false,
   isConnectable,
 }: {
+  id: string
   data: StepNodeData
   selected?: boolean
   isRunning?: boolean
@@ -29,6 +33,10 @@ export function StepNodeView({
   const def = nodeRegistry[type]
   const Icon = def.icon
   const fields = def.fields.filter((field) => values[field.key])
+
+  const connections = useUpstreamConnections(
+    fields.some((field) => values[field.key].includes("{{")) ? id : undefined
+  )
 
   // A trigger starts the flow and takes no input, so it has no target handle.
   const hasTarget = kind !== "trigger"
@@ -98,7 +106,7 @@ export function StepNodeView({
                   {field.label}
                 </span>
                 <span className="truncate font-medium">
-                  {values[field.key]}
+                  <ReferencePreview value={values[field.key]} connections={connections} />
                 </span>
               </div>
             ))}

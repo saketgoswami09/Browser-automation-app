@@ -9,6 +9,8 @@ import {
 
 // One insertable reference to an upstream node's output.
 export type UpstreamConnection = {
+  title: string
+  expression: string
   // Ready to drop into a field, e.g. "{{ <nodeId>.title }}". Resolved at run
   // time by the interpolate helper against that node's output.
   token: string
@@ -24,25 +26,38 @@ export type UpstreamConnection = {
 // connected and disconnected (and as the selection changes). Nodes already run
 // in dependency order, so anything listed here has produced its output by the
 // time the selected node runs.
-export function useUpstreamConnections(): UpstreamConnection[] {
-  // Store arrays are stable references between changes, so selecting them
-  // directly is safe (no new array per render, no re-render loop).
-  const nodes = useStore((s) => s.nodes) as StepNodeType[]
-  const edges = useStore((s) => s.edges)
-  const selected = nodes.find((n) => n.selected)
+export function useUpstreamConnections(nodeId?: string): UpstreamConnection[] {
+  // Dragging nodes and editing field values don't change reference labels.
+  const nodes = useStore(
+    (s) => (nodeId ? (s.nodes as StepNodeType[]) : emptyNodes),
+    (a, b) =>
+      a.length === b.length &&
+      a.every(
+        (node, i) =>
+          node.id === b[i].id &&
+          node.data.title === b[i].data.title &&
+          node.data.type === b[i].data.type
+      )
+  )
+  const edges = useStore((s) => (nodeId ? s.edges : undefined))
+  const selected = nodes.find((n) => n.id === nodeId)
 
   return useMemo(() => {
-    if (!selected) return []
+    if (!selected || !edges) return []
 
     // Breadth-first walk up the incoming edges, collecting every ancestor once.
     // Nearest ancestors come first, which reads well in a picker.
     const ancestors: StepNodeType[] = []
-    const seen = new Set<string>()
+    const seen = new Set([selected.id])
     const queue: StepNodeType[] = [selected]
 
     while (queue.length) {
       const current = queue.shift()!
-      for (const incomer of getIncomers(current, nodes, edges) as StepNodeType[]) {
+      for (const incomer of getIncomers(
+        current,
+        nodes,
+        edges
+      ) as StepNodeType[]) {
         if (seen.has(incomer.id)) continue
         seen.add(incomer.id)
         ancestors.push(incomer)
@@ -52,6 +67,8 @@ export function useUpstreamConnections(): UpstreamConnection[] {
 
     return ancestors.flatMap((node) =>
       nodeRegistry[node.data.type].outputs.map((output) => ({
+        title: node.data.title,
+        expression: `${node.id}.${output.path}`,
         token: `{{ ${node.id}.${output.path} }}`,
         label: `${node.data.title} · ${output.label}`,
         nodeType: node.data.type,
@@ -59,3 +76,5 @@ export function useUpstreamConnections(): UpstreamConnection[] {
     )
   }, [selected, nodes, edges])
 }
+
+const emptyNodes: StepNodeType[] = []

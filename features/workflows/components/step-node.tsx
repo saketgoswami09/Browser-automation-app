@@ -11,6 +11,7 @@ function StepNodeComponent({ id, ...props }: NodeProps<StepNodeType>) {
 
   return (
     <StepNodeView
+      id={id}
       {...props}
       isRunning={status === "running" && isLive}
       isFailed={status === "failed"}
